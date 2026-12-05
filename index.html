@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tool Wishlist · Project Zomboid</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Project Zomboid · Build 42.22.2</p>
+      <h1>Tool Wishlist</h1>
+      <p>Mark the tools you want to find and the ones you already have.</p>
+    </header>
+
+    <section class="runs" aria-label="Run saves">
+      <div class="run-controls">
+        <label>Active run <select id="run"></select></label>
+        <button id="new-run" type="button">New run</button>
+      </div>
+      <form id="run-form" hidden>
+        <label>Run name <input id="run-name" required maxlength="60"></label>
+        <button type="submit">Create run</button>
+        <button id="cancel-run" type="button">Cancel</button>
+        <p id="run-error" role="alert" hidden></p>
+      </form>
+      <p id="save-status" role="status">Saves stay in this browser.</p>
+    </section>
+
+    <section class="filters" aria-label="Filter tools">
+      <label>Search <input id="search" type="search" placeholder="Tool, variant, or recipe"></label>
+      <label>Category <select id="category"><option value="">All categories</option></select></label>
+      <label>Status <select id="status">
+        <option value="">All statuses</option>
+        <option value="want">Want</option>
+        <option value="have">Have</option>
+        <option value="unmarked">Unmarked</option>
+      </select></label>
+    </section>
+    <p class="summary" id="summary" aria-live="polite"></p>
+    <div id="tools"></div>
+    <noscript>Enable JavaScript to use the tool checklist.</noscript>
+    <footer>Field gear reference <a href="https://www.reddit.com/r/projectzomboid/s/vvkJRSZT7y">Nomad’s Looting Cheatsheet</a></footer>
+  </main>
+</body>
+</html>
