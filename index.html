@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="catalog.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="save-browser.js"></script>
 </head>
 <body>
   <main>
@@ -28,6 +29,13 @@
         <p id="run-error" role="alert" hidden></p>
       </form>
       <p id="save-status" role="status">Saves stay in this browser.</p>
+      <details class="save-browser">
+        <summary>Find local Zomboid saves</summary>
+        <p>On Windows, choose <code>%USERPROFILE%\Zomboid\Saves</code>, a game mode folder, or a single save. The page lists save names locally.</p>
+        <button id="scan-saves" type="button">Choose save folder</button>
+        <p id="scan-status" role="status"></p>
+        <ul id="scan-results" hidden></ul>
+      </details>
     </section>
 
     <section class="filters" aria-label="Filter tools">

@@ -53,6 +53,9 @@ button:hover { border-color: var(--want); }
 details { margin-top: .55rem; color: var(--muted); font-size: .83rem; }
 details p { margin: .4rem 0; }
 details ul { margin: .4rem 0; padding-left: 1.2rem; max-height: 12rem; overflow: auto; }
+.save-browser { padding-top: .6rem; border-top: 1px solid var(--line); }
+.save-browser code, #scan-results { overflow-wrap: anywhere; }
+#scan-status:empty { display: none; }
 footer { margin-top: 2rem; color: var(--muted); font-size: .85rem; }
 footer a { color: var(--want); }
 
