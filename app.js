@@ -55,7 +55,7 @@ function element(tag, text, className) {
   return node;
 }
 
-function toolCard(tool, current, hidden) {
+function toolRow(tool, current, hidden) {
   const card = element("article", "", "tool");
   const heading = element("div", "", "tool-heading");
   const icon = element("img", "", "tool-icon");
@@ -64,37 +64,44 @@ function toolCard(tool, current, hidden) {
   icon.height = 32;
   icon.loading = "lazy";
   icon.src = `icons/${tool.id}.png`;
+
+  const title = element("h3");
+  const toggle = element("button", tool.name, "tool-title");
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", "false");
+  const details = element("div", "", "tool-details");
+  details.id = `tool-details-${tool.id}`;
+  details.hidden = true;
+  toggle.setAttribute("aria-controls", details.id);
+  toggle.addEventListener("click", () => {
+    details.hidden = !details.hidden;
+    toggle.setAttribute("aria-expanded", String(!details.hidden));
+  });
+  title.append(toggle);
+
+  const mark = element("select", "", "tool-mark");
+  mark.dataset.tool = tool.id;
+  mark.dataset.mark = current || "";
+  mark.setAttribute("aria-label", `Status for ${tool.name}`);
+  mark.append(new Option("Unmarked", ""), new Option("Want", "want"), new Option("Have", "have"));
+  mark.value = current || "";
+
   const visibility = element("button", hidden ? "Unhide" : "Hide", "tool-visibility");
   visibility.type = "button";
   visibility.dataset.tool = tool.id;
   visibility.setAttribute("aria-label", `${visibility.textContent} ${tool.name}`);
-  heading.append(icon, element("h3", tool.name));
-  const choices = element("div", "", "choices");
-  choices.setAttribute("role", "group");
-  choices.setAttribute("aria-label", tool.name);
-  for (const [mark, label] of [["want", "Want"], ["have", "Have"]]) {
-    const button = element("button", label);
-    button.type = "button";
-    button.dataset.tool = tool.id;
-    button.dataset.mark = mark;
-    button.setAttribute("aria-pressed", String(current === mark));
-    choices.append(button);
+  heading.append(icon, title, mark, visibility);
+
+  if (tool.use) details.append(element("p", tool.use));
+  if (tool.variants.length) {
+    details.append(element("h4", "Variants"), element("p", tool.variants.join(", ")));
   }
-  choices.append(visibility);
-  card.append(heading);
-  if (tool.use) card.append(element("p", tool.use, "tool-use"));
-  card.append(choices);
-  if (tool.variants.length || tool.recipes.length) {
-    const details = element("details");
-    details.append(element("summary", tool.recipes.length ? "Variants and recipes" : "Variants"));
-    if (tool.variants.length) details.append(element("p", tool.variants.join(", ")));
-    if (tool.recipes.length) {
-      const recipeList = element("ul");
-      for (const recipe of tool.recipes) recipeList.append(element("li", recipe));
-      details.append(recipeList);
-    }
-    card.append(details);
+  if (tool.recipes.length) {
+    const recipeList = element("ul");
+    for (const recipe of tool.recipes) recipeList.append(element("li", recipe));
+    details.append(element("h4", "Recipes"), recipeList);
   }
+  card.append(heading, details);
   return card;
 }
 
@@ -119,7 +126,7 @@ function renderTools() {
     const tools = visible.filter(tool => tool.category === name);
     if (!tools.length) continue;
     const grid = element("div", "", "tool-grid");
-    for (const tool of tools) grid.append(toolCard(tool, marks[tool.id], hidden[tool.id]));
+    for (const tool of tools) grid.append(toolRow(tool, marks[tool.id], hidden[tool.id]));
     toolList.append(element("h2", name), grid);
   }
   if (!visible.length) toolList.append(element("p", "No tools match these filters."));
@@ -167,25 +174,30 @@ runSelect.addEventListener("change", () => {
   save();
   renderTools();
 });
-toolList.addEventListener("click", event => {
-  const button = event.target.closest("button[data-tool]");
-  if (!button) return;
-  const {tool, mark} = button.dataset;
-  const {marks, hidden} = activeRun();
-  if (mark) {
-    if (marks[tool] === mark) delete marks[tool];
-    else marks[tool] = mark;
-  } else if (hidden[tool]) {
-    delete hidden[tool];
-  } else {
-    hidden[tool] = true;
-  }
+function refreshToolControl(tool, selector, fallback) {
   save();
   renderTools();
-  const replacement = [...toolList.querySelectorAll("button[data-tool]")].find(
-    candidate => candidate.dataset.tool === tool && candidate.dataset.mark === mark
-  );
-  (replacement || (mark ? status : showHidden)).focus();
+  const replacement = toolList.querySelector(`${selector}[data-tool="${CSS.escape(tool)}"]`);
+  (replacement || fallback).focus({preventScroll: true});
+}
+
+toolList.addEventListener("change", event => {
+  const picker = event.target.closest(".tool-mark");
+  if (!picker) return;
+  const {tool} = picker.dataset;
+  const {marks} = activeRun();
+  if (picker.value) marks[tool] = picker.value;
+  else delete marks[tool];
+  refreshToolControl(tool, ".tool-mark", status);
+});
+toolList.addEventListener("click", event => {
+  const button = event.target.closest(".tool-visibility");
+  if (!button) return;
+  const {tool} = button.dataset;
+  const {hidden} = activeRun();
+  if (hidden[tool]) delete hidden[tool];
+  else hidden[tool] = true;
+  refreshToolControl(tool, ".tool-visibility", showHidden);
 });
 search.addEventListener("input", renderTools);
 category.addEventListener("change", renderTools);
