@@ -79,18 +79,32 @@ function toolRow(tool, current, hidden) {
   });
   title.append(toggle);
 
-  const mark = element("select", "", "tool-mark");
-  mark.dataset.tool = tool.id;
-  mark.dataset.mark = current || "";
-  mark.setAttribute("aria-label", `Status for ${tool.name}`);
-  mark.append(new Option("Unmarked", ""), new Option("Want", "want"), new Option("Have", "have"));
-  mark.value = current || "";
+  const actions = element("div", "", "tool-actions");
+  for (const [mark, label, symbol] of [["want", "Want", current === "want" ? "★" : "☆"], ["have", "Have", "✓"]]) {
+    const button = element("button", "", "tool-mark");
+    button.type = "button";
+    button.dataset.tool = tool.id;
+    button.dataset.mark = mark;
+    button.title = label;
+    button.setAttribute("aria-label", `${label} ${tool.name}`);
+    button.setAttribute("aria-pressed", String(current === mark));
+    const glyph = element("span", symbol);
+    glyph.setAttribute("aria-hidden", "true");
+    button.append(glyph);
+    actions.append(button);
+  }
 
-  const visibility = element("button", hidden ? "Unhide" : "Hide", "tool-visibility");
+  const visibility = element("button", "", "tool-visibility");
   visibility.type = "button";
   visibility.dataset.tool = tool.id;
-  visibility.setAttribute("aria-label", `${visibility.textContent} ${tool.name}`);
-  heading.append(icon, title, mark, visibility);
+  visibility.dataset.hidden = String(Boolean(hidden));
+  visibility.title = hidden ? "Unhide" : "Hide";
+  visibility.setAttribute("aria-label", `${visibility.title} ${tool.name}`);
+  const eye = element("span", "", "visibility-icon");
+  eye.setAttribute("aria-hidden", "true");
+  visibility.append(eye);
+  actions.append(visibility);
+  heading.append(icon, title, actions);
 
   if (tool.use) details.append(element("p", tool.use));
   if (tool.variants.length) {
@@ -181,20 +195,17 @@ function refreshToolControl(tool, selector, fallback) {
   (replacement || fallback).focus({preventScroll: true});
 }
 
-toolList.addEventListener("change", event => {
-  const picker = event.target.closest(".tool-mark");
-  if (!picker) return;
-  const {tool} = picker.dataset;
-  const {marks} = activeRun();
-  if (picker.value) marks[tool] = picker.value;
-  else delete marks[tool];
-  refreshToolControl(tool, ".tool-mark", status);
-});
 toolList.addEventListener("click", event => {
-  const button = event.target.closest(".tool-visibility");
+  const button = event.target.closest("button[data-tool]");
   if (!button) return;
-  const {tool} = button.dataset;
-  const {hidden} = activeRun();
+  const {tool, mark} = button.dataset;
+  const {marks, hidden} = activeRun();
+  if (mark) {
+    if (marks[tool] === mark) delete marks[tool];
+    else marks[tool] = mark;
+    refreshToolControl(tool, `.tool-mark[data-mark="${mark}"]`, status);
+    return;
+  }
   if (hidden[tool]) delete hidden[tool];
   else hidden[tool] = true;
   refreshToolControl(tool, ".tool-visibility", showHidden);
