@@ -50,10 +50,10 @@ button:hover { border-color: var(--want); }
 
 .tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .6rem; align-items: start; }
 .tool { padding: .7rem .8rem; background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; }
-.tool-heading { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: .5rem; }
+.tool-heading { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: .5rem; }
 .tool-heading h3 { line-height: 1.2; overflow-wrap: anywhere; }
 .tool-icon { object-fit: contain; image-rendering: pixelated; }
-.tool-visibility { min-height: 2rem; padding: .2rem .4rem; color: var(--muted); font-size: .75rem; }
+.tool-visibility { color: var(--muted); }
 .tool-use { margin: .3rem 0 0; color: var(--muted); font-size: .83rem; }
 .choices { display: flex; gap: .4rem; margin-top: .55rem; }
 .choices button { flex: 1; font-size: .85rem; }
@@ -72,4 +72,5 @@ footer a { color: var(--want); }
   main { padding-top: 1.5rem; }
   .filters { grid-template-columns: 1fr 1fr; }
   .filters label:first-child { grid-column: 1 / -1; }
+  .choices button { min-height: 2.75rem; }
 }

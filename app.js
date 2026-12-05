@@ -68,7 +68,7 @@ function toolCard(tool, current, hidden) {
   visibility.type = "button";
   visibility.dataset.tool = tool.id;
   visibility.setAttribute("aria-label", `${visibility.textContent} ${tool.name}`);
-  heading.append(icon, element("h3", tool.name), visibility);
+  heading.append(icon, element("h3", tool.name));
   const choices = element("div", "", "choices");
   choices.setAttribute("role", "group");
   choices.setAttribute("aria-label", tool.name);
@@ -80,6 +80,7 @@ function toolCard(tool, current, hidden) {
     button.setAttribute("aria-pressed", String(current === mark));
     choices.append(button);
   }
+  choices.append(visibility);
   card.append(heading);
   if (tool.use) card.append(element("p", tool.use, "tool-use"));
   card.append(choices);
