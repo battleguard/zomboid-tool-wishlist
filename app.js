@@ -10,20 +10,25 @@ const saveStatus = document.querySelector("#save-status");
 const search = document.querySelector("#search");
 const category = document.querySelector("#category");
 const status = document.querySelector("#status");
+const showHidden = document.querySelector("#show-hidden");
+const hiddenLabel = document.querySelector("#hidden-label");
 const summary = document.querySelector("#summary");
 const toolList = document.querySelector("#tools");
 const categories = [...new Set(catalog.map(tool => tool.category))];
 const searchText = new Map(catalog.map(tool => [
   tool.id, [tool.name, tool.id, tool.use, ...tool.variants, ...tool.recipes].join(" ").toLowerCase()
 ]));
-let state = {active: "Run 1", runs: [{name: "Run 1", marks: {}}]};
+let state = {active: "Run 1", runs: [{name: "Run 1", marks: {}, hidden: {}}]};
 
 function readSaves() {
   try {
     const raw = localStorage.getItem(storageKey);
     if (raw) {
       const saved = JSON.parse(raw);
-      if (saved.runs.some(run => run.name === saved.active)) state = saved;
+      if (saved.runs.some(run => run.name === saved.active)) {
+        for (const run of saved.runs) run.hidden ??= {};
+        state = saved;
+      }
     }
   } catch {
     saveStatus.textContent = "Saved runs could not be loaded. Check browser storage.";
@@ -50,8 +55,20 @@ function element(tag, text, className) {
   return node;
 }
 
-function toolCard(tool, current) {
+function toolCard(tool, current, hidden) {
   const card = element("article", "", "tool");
+  const heading = element("div", "", "tool-heading");
+  const icon = element("img", "", "tool-icon");
+  icon.alt = "";
+  icon.width = 32;
+  icon.height = 32;
+  icon.loading = "lazy";
+  icon.src = `icons/${tool.id}.png`;
+  const visibility = element("button", hidden ? "Unhide" : "Hide", "tool-visibility");
+  visibility.type = "button";
+  visibility.dataset.tool = tool.id;
+  visibility.setAttribute("aria-label", `${visibility.textContent} ${tool.name}`);
+  heading.append(icon, element("h3", tool.name), visibility);
   const choices = element("div", "", "choices");
   choices.setAttribute("role", "group");
   choices.setAttribute("aria-label", tool.name);
@@ -63,7 +80,7 @@ function toolCard(tool, current) {
     button.setAttribute("aria-pressed", String(current === mark));
     choices.append(button);
   }
-  card.append(element("h3", tool.name));
+  card.append(heading);
   if (tool.use) card.append(element("p", tool.use, "tool-use"));
   card.append(choices);
   if (tool.variants.length || tool.recipes.length) {
@@ -81,23 +98,27 @@ function toolCard(tool, current) {
 }
 
 function renderTools() {
-  const {marks} = activeRun();
+  const {marks, hidden} = activeRun();
   const terms = search.value.trim().toLowerCase().split(/\s+/);
   const visible = catalog.filter(tool =>
+    (showHidden.checked || !hidden[tool.id]) &&
     (!category.value || tool.category === category.value) &&
     (!status.value || (marks[tool.id] || "unmarked") === status.value) &&
     terms.every(term => searchText.get(tool.id).includes(term))
   );
-  const values = Object.values(marks);
+  const values = Object.entries(marks)
+    .filter(([id]) => showHidden.checked || !hidden[id]).map(([, mark]) => mark);
   const wanted = values.filter(mark => mark === "want").length;
   const owned = values.filter(mark => mark === "have").length;
   summary.textContent = `${visible.length} of ${catalog.length} tools · ${wanted} want · ${owned} have`;
+  const hiddenCount = Object.keys(hidden).length;
+  hiddenLabel.textContent = hiddenCount ? `Show hidden (${hiddenCount})` : "Show hidden";
   toolList.replaceChildren();
   for (const name of categories) {
     const tools = visible.filter(tool => tool.category === name);
     if (!tools.length) continue;
     const grid = element("div", "", "tool-grid");
-    for (const tool of tools) grid.append(toolCard(tool, marks[tool.id]));
+    for (const tool of tools) grid.append(toolCard(tool, marks[tool.id], hidden[tool.id]));
     toolList.append(element("h2", name), grid);
   }
   if (!visible.length) toolList.append(element("p", "No tools match these filters."));
@@ -132,7 +153,7 @@ runForm.addEventListener("submit", event => {
     runName.focus();
     return;
   }
-  state.runs.push({name, marks: {}});
+  state.runs.push({name, marks: {}, hidden: {}});
   state.active = name;
   status.value = "";
   save();
@@ -146,22 +167,29 @@ runSelect.addEventListener("change", () => {
   renderTools();
 });
 toolList.addEventListener("click", event => {
-  const button = event.target.closest("button[data-mark]");
+  const button = event.target.closest("button[data-tool]");
   if (!button) return;
   const {tool, mark} = button.dataset;
-  const {marks} = activeRun();
-  if (marks[tool] === mark) delete marks[tool];
-  else marks[tool] = mark;
+  const {marks, hidden} = activeRun();
+  if (mark) {
+    if (marks[tool] === mark) delete marks[tool];
+    else marks[tool] = mark;
+  } else if (hidden[tool]) {
+    delete hidden[tool];
+  } else {
+    hidden[tool] = true;
+  }
   save();
   renderTools();
-  const replacement = [...toolList.querySelectorAll("button[data-mark]")].find(
+  const replacement = [...toolList.querySelectorAll("button[data-tool]")].find(
     candidate => candidate.dataset.tool === tool && candidate.dataset.mark === mark
   );
-  (replacement || status).focus();
+  (replacement || (mark ? status : showHidden)).focus();
 });
 search.addEventListener("input", renderTools);
 category.addEventListener("change", renderTools);
 status.addEventListener("change", renderTools);
+showHidden.addEventListener("change", renderTools);
 window.addEventListener("storage", event => {
   if (event.key !== storageKey || event.newValue === null) return;
   readSaves();
